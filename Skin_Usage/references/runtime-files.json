@@ -3,12 +3,12 @@
   "files": {
     "adapters/codex-26.1103.json": "7bb2f81abd51f002ec2e6111e8c4a06b373f038695257fad2d8153c89e25674c",
     "assets/codex-launcher.ico": "7c4bd139c305ac4de332c12cf4a3b10184715990afcf48b49f2478fbd1b0e19e",
-    "dist/cdp-payload.js": "259dabd5a7c026d0bab85ebdee20c5b7dc8433ed275c569f519da5ac19f4b0ba",
-    "dist/cdp-payload.json": "a8d723fbfa42b432fa3f271132f30ede66b6876ddf955895be8ac24165942071",
+    "dist/cdp-payload.js": "65ca70b7a2a01a959bfc2ea33c25221a1d570ba5cf96d5ebcfee1769c0afc5d8",
+    "dist/cdp-payload.json": "ab518e52f71bb4bf15c56ce4b8b8e3212227f05ab7c234537cd046290c2bea3c",
     "locales/en.json": "9e7929214309912fae97c9912cf8c05e15c3ab59461879ba384bf8c9fb3ce4d3",
     "locales/zh-CN.json": "213b931aff828ef3e5c7790326a3a95d2953fbc66d1b99ab59b32bdd2fd2be1e",
     "renderer/core.mjs": "e38bf6e77e3ed6e4b050e7c57d236be0918898bd9c57d0d1c0b6da2debfea397",
-    "renderer/runtime.mjs": "58d8bd484b85d614ca2d697316ba55710654ef4af2c88d335796b78bdc1c2b3f",
+    "renderer/runtime.mjs": "e872df7e7f71e10cdfc6135df17530affeb4e610f5292b53c11b7af06cc91184",
     "runtime-profile.json": "93373f18766df2cef53aaf6896bb63352d60411b068e49f78fb3cbb69dc232a7",
     "scripts/Assert-CdpOwner.ps1": "d580f4b52d9d7cca172d59833f6109b08335292949b6b697925faf7eb7d23070",
     "scripts/Configure-CodexSkin.ps1": "8f3c9dd07d6290151a512c493db6f4c31d5d698537ba9cc8aeb9967f96d43b59",
@@ -48,6 +48,6 @@
     "themes/planeptune-sisters/assets/sidebar.png": "5a2da34b69e745ff5699b04622c4da54580d634fd5ce0f981a59e55dc6694982",
     "themes/planeptune-sisters/assets/sidebarBody.png": "3425acaebb7b964dd9fed978f0e059805d573fdae4a6d0da4d28747531558a60",
     "themes/planeptune-sisters/assets/sidebarHeader.png": "5de703f259b1058150cdc73722a3b1ea33f0f91b3114da537fdc6666a42b7032",
-    "adapters/codex-26.1117.json": "ea529118650de1da6c933b54839f6a4bc2947c7a88e35c4575005dd9cabe8ce5"
+    "adapters/codex-26.1117.json": "25acbb05d0feff4f21438803e65fc3b3bd8dd1796a9bdaed1d2208b58dc68dc3"
   }
 }

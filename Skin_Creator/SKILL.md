@@ -1,6 +1,6 @@
 ---
 name: codex-skin-creator
-description: Create unified or separate-image Codex Desktop Skins through measured UI inventory, protected image cropping, staged native previews and data-only export. Use for Skin authoring or version-specific native surface adaptation, not ordinary wallpaper generation or daily Skin switching.
+description: Author Codex Desktop Skins from measured windows and protected artwork, or adapt native controls for a specific client version. Use for Skin creation, preview, acceptance and export.
 ---
 
 # Codex Skin creator
@@ -16,7 +16,7 @@ Run `node scripts/creator.mjs <command> --session work/<draft> --format brief` f
 - Exact arguments: the relevant section of [commands](references/authoring-cli.md), not the entire reference.
 - Explicit Skill maintenance/efficiency work only: [maintenance](references/maintenance.md).
 
-Never preload every stage. Scripts calculate dimensions, crop, validate colors, track revisions and export; the model makes visual decisions once and reuses saved decisions.
+Use the saved decisions for the current revision. The CLI calculates dimensions, crops artwork and tracks which approvals depend on a change.
 
 ## Boundaries
 

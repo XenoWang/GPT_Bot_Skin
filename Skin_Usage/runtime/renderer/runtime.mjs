@@ -5,6 +5,34 @@ const HIT_ONLY_BUTTONS='[data-app-shell-main-surface] nav .vertical-scroll-fade-
 const NEUTRAL_TEXT_REGIONS=new Set(['buttons','titlebar','navigation','sidebarRows','chatHeader','pageHeaders','composer','menus','dialogs','settings','inputs','questions','pageCards','tooltips','tabs']);
 const BASE=new URL('.',import.meta.url);
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
+// The native menu spans both columns. Only its decorative overhang may fill a gap.
+function updateTitlebar(node,layer,spec,ro,watched){
+ const scope=node.closest(spec.scope)??document;
+ const references=(spec.references??[]).flatMap(s=>[...scope.querySelectorAll(s)]).filter(n=>n!==node);
+ const sidebars=spec.sidebar?[...scope.querySelectorAll(spec.sidebar)]:[];
+ const targets=new Set([...references,...sidebars]);
+ for(const n of watched)if(!targets.has(n)){ro.unobserve(n);watched.delete(n);}
+ for(const n of targets)if(!watched.has(n)){ro.observe(n);watched.add(n);}
+ const visibleRects=nodes=>nodes.filter(n=>getComputedStyle(n).visibility!=='hidden'&&!n.closest('[inert],[aria-hidden="true"]'))
+  .map(n=>n.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
+ const bar=node.getBoundingClientRect();
+ const gap=topbarGap(bar.bottom,visibleRects(references).map(r=>r.top),spec.maxGap??32);
+ layer.style.bottom=-gap+'px';
+ layer.dataset.gap=String(gap);
+ // A settings sidebar can start at the menu edge while the main surface starts lower.
+ // Subtract just the part already occupied by the sidebar, including in mirrored layouts.
+ let clip='';
+ if(gap&&sidebars.length){
+  const side=visibleRects(sidebars).find(r=>r.top<bar.bottom+gap&&r.bottom>bar.bottom&&r.right>bar.left&&r.left<bar.right);
+  if(side){
+   const left=Math.max(0,side.left-bar.left),right=Math.min(bar.width,side.right-bar.left);
+   const edge=Math.max(bar.bottom,side.top)-bar.top;
+   clip=`polygon(0 0,100% 0,100% 100%,${right}px 100%,${right}px ${edge}px,${left}px ${edge}px,${left}px 100%,0 100%)`;
+  }
+ }
+ layer.style.clipPath=clip;
+ return gap;
+}
 export class Store {
  async open(){this.db=await new Promise((ok,no)=>{const r=indexedDB.open('codex-appearance-v1',1);r.onupgradeneeded=()=>{r.result.createObjectStore('packs',{keyPath:'id'});r.result.createObjectStore('state');};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('主题存储被其他窗口阻塞'));});}
  tx(name,mode,fn){return new Promise((ok,no)=>{const tx=this.db.transaction(name,mode);let value;try{const r=fn(tx.objectStore(name));r.onsuccess=()=>value=r.result;}catch(e){tx.abort();no(e);return;}tx.oncomplete=()=>ok(value);tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error??new Error('存储已取消'));});}
@@ -59,6 +87,8 @@ export class Appearance {
   const css=el('style');css.textContent=`
    :host{display:contents;font:13px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;color:#eee}
    :host([data-docked="true"]){display:flex;position:static;flex:0 0 auto;justify-content:center;align-items:center;width:100%;min-width:0}
+   :host([data-docked="true"][data-placement="account"]){width:var(--appearance-native-size,36px);flex:none;-webkit-app-region:no-drag}
+   :host([data-placement="account"]) .toggle{border-radius:10px}
    :host([data-docked="false"]){display:none}
    *{box-sizing:border-box}button,select{font:inherit;color:inherit;background:#30343d;border:1px solid #626975;border-radius:7px;padding:7px 10px;cursor:pointer}
    button:focus-visible,select:focus-visible{outline:2px solid #a9caff;outline-offset:-2px}
@@ -86,7 +116,17 @@ export class Appearance {
  localizePanel(){if(!this.headingTitle)return;const direction=this.translations[this.language]?.direction??'ltr';this.dialog.dir=direction;this.headingTitle.dir=direction;this.headingTitle.textContent=this.t('title');this.dialog.setAttribute('aria-label',this.t('title'));this.toggle.textContent=this.t('launcher');this.toggle.title=this.t('title')+' (Alt+Shift+T)';this.toggle.setAttribute('aria-label',this.t('launcherLabel'));this.topClose.setAttribute('aria-label',this.t('closeLabel'));this.topClose.title=this.t('close');this.languageText.textContent=this.t('language');this.languageSelect.setAttribute('aria-label',this.t('language'));this.languageSelect.children[0].textContent=this.t('autoLanguage');this.languageSelect.value=this.languagePreference;this.select.setAttribute('aria-label',this.t('choose'));this.layoutText.textContent=this.t('layout');this.layoutSelect.setAttribute('aria-label',this.t('layout'));for(const option of this.layoutSelect.children)option.textContent=this.t(option.value);this.opacityNote.textContent=this.t('opacityNote');this.opacityReset.textContent=this.t('opacityReset');for(const[button,key]of this.actionButtons)button.textContent=this.t(key);this.compatibility.textContent=this.t('compatibility',{version:this.adapter.version});if(this.noticeMessage)this.report(this.noticeMessage.key,this.noticeMessage.values);}
  async setLanguage(preference){if(preference!=='auto'&&!Object.hasOwn(this.translations,preference))throw new Error('Unsupported language');this.languagePreference=preference;this.language=skinLanguage(preference,this.appLanguage(),this.translations);this.localizePanel();this.renderList();this.refresh();if(!this.storageReady){this.report('languageTemporary');return;}this.queue=this.queue.catch(()=>{}).then(()=>this.store.saveLanguage(preference));try{await this.queue;if(this.languagePreference===preference)this.report('languageSaved');}catch(e){this.report('languageFailed',{error:e});}}
  syncManager(){
-  const spec=this.adapter.managerDock,rail=spec?document.querySelector(spec.rail):null,anchor=rail?.querySelector(spec.footer)??null,dock=anchor?rail:null,reference=dock?.querySelector(spec.reference)??null;
+  const spec=this.adapter.managerDock;
+  // In the wide footer the account can shrink. Keep the entire native actions group intact.
+  const actions=spec?.accountActions?[...document.querySelectorAll(spec.accountActions)].find(group=>{
+   const row=group.parentElement;
+   return row?.clientWidth>0&&row.clientHeight>0&&getComputedStyle(row).visibility==='visible'&&!row.closest('[inert],[aria-hidden="true"]');
+  }):null;
+  const rail=spec&&!actions?document.querySelector(spec.rail):null;
+  const anchor=actions??rail?.querySelector(spec.footer)??null;
+  const dock=actions?actions.parentElement:anchor?rail:null;
+  const reference=actions?null:dock?.querySelector(spec.reference)??null;
+  this.launcher.dataset.placement=actions?'account':'rail';
   // Only our own entry moves. Native footer/profile nodes remain in their original flow.
   if(dock){if(this.launcher.parentElement!==dock||this.launcher.nextElementSibling!==anchor)dock.insertBefore(this.launcher,anchor);}else if(this.launcher.parentElement!==document.body)document.body.append(this.launcher);this.launcher.dataset.docked=String(!!dock);
   if(dock!==this.managerDock||reference!==this.managerReference||anchor!==this.managerAnchor){this.managerObserver.disconnect();this.managerDock=dock;this.managerReference=reference;this.managerAnchor=anchor;if(dock)this.managerObserver.observe(dock);if(reference)this.managerObserver.observe(reference);if(anchor)this.managerObserver.observe(anchor);}
@@ -172,6 +212,12 @@ export class Appearance {
      const dialogs=new Set();
      for(const node of nodes){
       if(!node.matches?.('[data-slot="popover-content"]')){dialogs.add(node);continue;}
+      const previewSelector=this.adapter.conversationSurfaces?.nodePreview;
+      const preview=previewSelector&&node.querySelector(':scope > '+previewSelector);
+      if(preview){
+       if(!this.pack.manifest.regions.tooltips?.enabled)dialogs.add(preview);
+       continue;
+      }
       const panel=this.adapter.pickerSurface?node.querySelector(this.adapter.pickerSurface.directPanel):null;
       if(panel){
        // A positioning host must not paint a second square behind its rounded panel.
@@ -235,6 +281,43 @@ export class Appearance {
    const linkSurface=this.pack.manifest.regions.inputs?.style?.surface;
    if(linkSurface)css.push(`${controlAppearance.settingsLink}:is(:hover,:focus-visible){background-color:${linkSurface}!important;color:${palette.link}!important;text-decoration:underline}`);
   }
+  // On artwork, use the normal foreground for the application menu and the empty library heading.
+  if(palette&&controlAppearance.menuLabel&&controlAppearance.spaceEmpty){
+   css.push(`${controlAppearance.menuLabel},${controlAppearance.spaceEmpty}{color:var(--color-text,currentColor)!important}`);
+  }
+  const conversation=this.adapter.conversationSurfaces;
+  if(conversation&&palette){
+   const {homeBody,nodePreview,messageEditor}=conversation;
+   const {composer,inputs,tooltips}=this.pack.manifest.regions;
+   // Editing replaces the bubble with a form. Keep the controls and the scrollable text on one surface.
+   if(messageEditor&&inputs?.enabled){
+    const text=inputs.style?.text??palette.text;
+    const field=messageEditor+' [data-codex-escape-boundary] :is(.ProseMirror,textarea)';
+    const enabled=':not(:disabled,[aria-disabled="true"],[data-disabled],[aria-busy="true"])';
+    css.push(`${messageEditor}{--color-text:${text};--color-text-secondary:${palette.secondary};--color-text-tertiary:${palette.secondary};color:${text}!important}`);
+    css.push(`${field}{color:${text}!important;caret-color:${text}!important}${field} [data-placeholder]::before,${field}::placeholder{color:${palette.secondary}!important;opacity:1!important}`);
+    css.push(`${messageEditor}:has([data-codex-escape-boundary] :focus-visible){outline:2px solid ${palette.outline}!important;outline-offset:-2px}`);
+    const actions=messageEditor+' [data-codex-escape-boundary] ~ .justify-end > button';
+    css.push(`${actions}:not([type="submit"])${enabled}{color:${text}!important;border-color:${palette.outline}!important}`);
+    css.push(`${actions}:not([type="submit"])${enabled}:not(:hover){background-color:transparent!important}`);
+    css.push(`${actions}[type="submit"]${enabled}{background-color:${palette.primary}!important;color:${palette.onPrimary}!important}`);
+    css.push(`${actions}[type="submit"]${enabled}:hover{background-color:color-mix(in srgb,${palette.primary} 92%,${palette.onPrimary})!important}`);
+    css.push(`${actions}${enabled}:focus-visible{outline:2px solid ${palette.outline}!important;outline-offset:2px}`);
+   }
+   // The neutral pack uses its editing surface on the home composer only.
+   if(!composer?.enabled&&inputs?.enabled)css.push(`${homeBody}{${declarations(inputs.style)}}`);
+   if(composer?.enabled||inputs?.enabled){
+    css.push(`${homeBody}{--color-text-tertiary:${palette.secondary};--color-codex-description:${palette.secondary}}`);
+    css.push(`:is(${homeBody},[data-composer-placement="thread"] [data-composer-body]) .ProseMirror[contenteditable="true"] [data-placeholder]::before{color:${palette.secondary}!important;opacity:1!important}`);
+    css.push(`${homeBody}:has(.ProseMirror:focus-visible){outline:2px solid ${palette.outline}!important;outline-offset:-2px}`);
+   }
+   if(tooltips?.enabled||dialogRule?.enabled){
+    const card=nodePreview+':is([data-codex-appearance~="tooltips"],[data-codex-appearance~="dialogs"])';
+    css.push(`${card}{color:${palette.text}!important;--color-text:${palette.text};--color-text-secondary:${palette.secondary};--color-text-tertiary:${palette.secondary}}`);
+    css.push(`${card} [data-markdown-text-style],${card} button:not(:disabled){color:${palette.secondary}!important}`);
+    if(hover)css.push(`${card} button:not(:disabled):is(:hover,:focus-visible){background-color:${palette.primary}!important;color:${palette.onPrimary}!important}`);
+   }
+  }
   if(imageButtons&&palette){
    const editingSurface=this.pack.manifest.regions.inputs?.style?.surface;
    if(editingSurface){
@@ -297,8 +380,8 @@ export class Appearance {
   if(getComputedStyle(node).position==='static')node.setAttribute('data-codex-appearance-static','');node.setAttribute('data-codex-appearance-bg','');node.prepend(layer);
   let ro=null,update=()=>{};
   if(name==='titlebar'&&this.adapter.titlebarGap){
-   const spec=this.adapter.titlebarGap;let watched=new Set();
-   update=()=>{const scope=node.closest(spec.scope)??document,refs=new Set((spec.references??[]).flatMap(s=>[...scope.querySelectorAll(s)]).filter(n=>n!==node));for(const n of watched)if(!refs.has(n))ro.unobserve(n);for(const n of refs)if(!watched.has(n))ro.observe(n);watched=refs;const tops=[...refs].filter(n=>getComputedStyle(n).visibility!=='hidden'&&!n.closest('[inert],[aria-hidden="true"]')).map(n=>n.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0).map(r=>r.top);const gap=topbarGap(node.getBoundingClientRect().bottom,tops,spec.maxGap??32);layer.style.bottom=(-gap)+'px';layer.dataset.gap=String(gap);};
+   const spec=this.adapter.titlebarGap,watched=new Set();
+   update=()=>updateTitlebar(node,layer,spec,ro,watched);
    ro=new ResizeObserver(update);ro.observe(node);
   }
   this.mounted.set(node,{layer,ro,update});update();
@@ -324,6 +407,7 @@ export class Appearance {
   const divider=layout?el('div'):null;
   if(divider){divider.setAttribute('data-codex-appearance-part','divider');divider.style.cssText='position:absolute;pointer-events:none';const d=layout.divider??{color:'#8791a3',opacity:.4,width:1,inset:12};Object.assign(divider.style,{left:d.inset+'px',right:d.inset+'px',height:d.width+'px',backgroundColor:d.color,opacity:String(d.opacity)});layer.append(divider);}
   if(getComputedStyle(node).position==='static')node.setAttribute('data-codex-appearance-static','');node.setAttribute('data-codex-appearance-bg','');
+  const titlebarRefs=shared&&name==='titlebar'&&this.adapter.titlebarGap?new Set():null;
   let watchedHeader=null,watchedSidebar=null;
   const update=()=>{
    if(!node.clientWidth||!node.clientHeight)return;
@@ -353,7 +437,7 @@ export class Appearance {
      this.sceneCache??=new Map();const placement=scenePlacement(this.pack.manifest.scene,[innerWidth,innerHeight],devicePixelRatio,[sceneLeft,sceneTop,sceneRight-sceneLeft,innerHeight-sceneTop],[sw,sh],this.sceneCache);
      sceneFit={...placement,x:placement.x-rect.left,y:placement.y-rect.top};
      layer.dataset.sceneCovered=String(sceneFit.covered);layer.dataset.sharedScene='true';
-     if(name==='titlebar'&&this.adapter.titlebarGap){const spec=this.adapter.titlebarGap,scope=node.closest(spec.scope)??document,refs=spec.references.flatMap(s=>[...scope.querySelectorAll(s)]).filter(shown).map(n=>n.getBoundingClientRect().top);const gap=topbarGap(rect.bottom,refs,spec.maxGap);sharedHeight+=gap;layer.style.bottom=-gap+'px';}
+     if(titlebarRefs)sharedHeight+=updateTitlebar(node,layer,this.adapter.titlebarGap,ro,titlebarRefs);
     }
     body.place(sections.bodyTop,separateBody?0:sharedHeight,sceneFit);splitBody?.place(sections.bodyTop,separateBody?sections.bodyHeight:0);header?.place(0,sections.headerHeight);
    if(chatLayout?.mode==='panorama')layer.dataset.chatMode='panorama';

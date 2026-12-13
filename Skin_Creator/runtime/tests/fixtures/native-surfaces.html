@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<style>
+  body { margin:0; --color-text:white }
+  .h-toolbar-sm { height:36px; background:#1c1f21; position:relative }
+  main { margin-top:8px }
+  .bg-surface { background:rgb(24,24,24) }
+  .text-tertiary { color:#888 }
+  .min-h-full { min-height:180px }
+  h2 { margin:0 }
+  form, button { background:#2d2d2d }
+  .bg-transparent { background:transparent }
+  button:disabled { background:#5a5a5a }
+  .ProseMirror { color:#808080; caret-color:#808080 }
+  .footer-sample { position:fixed; bottom:0; left:0; background:white }
+  .footer-sample .h-toolbar { display:flex; align-items:center; height:46px; gap:8px; padding-inline:8px }
+  .footer-sample .flex-1 { flex:1; min-width:0 }
+  .footer-sample [data-block] { width:100%; height:32px; white-space:nowrap; overflow:hidden }
+  .footer-sample .gap-1 { display:flex; align-items:center; gap:4px; padding-inline-end:8px }
+  .footer-sample .gap-1 button { flex:none; width:36px; height:36px }
+</style>
+<script type="importmap">{"imports":{"./core.mjs":"data:text/javascript;base64,CORE_BASE64"}}</script>
+<script>
+  // The fixture constructs its own renderer and never boots the installed-client entry point.
+  window.__codexAppearanceV1 = {};
+  window.onerror = message => {
+    document.querySelector('#result').textContent = JSON.stringify({error:String(message)});
+  };
+</script>
+<div data-app-shell-frame data-app-shell-application-menu-bar="true">
+  <div class="h-toolbar-sm bg-(--header-tint)" id="bar">
+    <button data-app-shell-sidebar-trigger>Toggle</button>
+    <button class="text-tertiary" id="application-menu-trigger-file-menu">File</button>
+  </div>
+  <main data-app-shell-main-surface="default">
+    <div class="h-toolbar-sm" id="inner"><button>Filter</button></div>
+    <nav>
+      <div data-sidebar-cycle-item aria-current="page" id="selected">Selected</div>
+      <div data-sidebar-cycle-item id="unselected">Other</div>
+    </nav>
+    <div role="menu">
+      <div role="menuitem" data-highlighted id="ordinary">Choice</div>
+      <div role="menuitem" data-highlighted id="slider"><span role="slider"></span></div>
+      <div role="menuitem" data-highlighted data-reasoning-slider id="sliderRow"></div>
+    </div>
+    <div data-space-browse>
+      <div data-active-section="true" id="section">
+        <div id="canvas" class="mx-auto flex min-h-full w-full flex-1 flex-col bg-surface">
+          <div class="flex flex-col items-center gap-3 text-tertiary">
+            <svg></svg><h2 class="text-heading-sm" id="heading">Empty</h2>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="group/user-message">
+      <div class="w-full p-px">
+        <form class="rounded-3xl" id="edit">
+          <div>
+            <div data-codex-escape-boundary>
+              <div class="ProseMirror" contenteditable="true" id="editor">Fixture</div>
+            </div>
+            <div class="flex justify-end">
+              <button type="button" id="cancel">Cancel</button>
+              <button type="submit" id="submit">Send</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <form id="other"><div data-codex-escape-boundary><textarea></textarea></div><button type="submit">Save</button></form>
+  </main>
+</div>
+<output id="result"></output>
+<script type="module">
+/* RUNTIME */
+
+const fixtureResult = document.querySelector('#result');
+try {
+  const adapter = /* ADAPTER */;
+  const theme = /* THEME */;
+  const english = /* ENGLISH */;
+  const {titlebar, pageCards, inputs} = theme.regions;
+  const pack = {
+    manifest:{id:theme.id, hover:theme.hover, regions:{
+      titlebar, pageCards, inputs, sidebarRows:{enabled:true,style:{}},
+      chat:{enabled:true, style:{surface:'#281329'}}
+    }},
+    assets:{[titlebar.ornament.asset]:'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22/%3E'}
+  };
+  const instance = new Appearance(adapter,pack,{en:english});
+  instance.style = document.createElement('style');
+  document.head.append(instance.style);
+  instance.makePanel();
+  instance.bundledSkinIds = new Set([theme.id]);
+  instance.pack = pack;
+  instance.active = theme.id;
+  const byId = id => document.getElementById(id);
+  const background = id => getComputedStyle(byId(id)).backgroundColor;
+  const menu = byId('application-menu-trigger-file-menu');
+  const bar = byId('bar');
+  function inspectMenu(){
+    instance.refresh();
+    const layers = bar.querySelectorAll('[data-codex-appearance-owned="decoration-titlebar"]');
+    const layer = layers[0], ornament = layer?.querySelector('[data-codex-appearance-part="ornament"]');
+    const button = menu.getBoundingClientRect();
+    return {
+      layers:layers.length, height:bar.getBoundingClientRect().height,
+      paintBottom:layer?.getBoundingClientRect().bottom,
+      gradient:!!layer && getComputedStyle(layer).backgroundImage.includes('linear-gradient'),
+      ornament:!!ornament && getComputedStyle(ornament).backgroundImage !== 'none',
+      hit:document.elementFromPoint(button.x+4,button.y+4) === menu,
+      nestedToolbarPainted:byId('inner').hasAttribute('data-codex-appearance-bg')
+    };
+  }
+  const observed = {chat:inspectMenu()};
+  const trigger = bar.querySelector('[data-app-shell-sidebar-trigger]');
+  trigger.remove();
+  observed.settings = inspectMenu();
+  // Settings puts a native button directly under the menu while the main column starts lower.
+  const side = document.createElement('aside');
+  side.setAttribute('data-sidebar-navigation-root','');
+  side.style.cssText = 'position:absolute;top:36px;left:0;height:240px';
+  const back = document.createElement('button');
+  back.style.cssText = 'display:block;margin:0 8px;height:30px;width:calc(100% - 16px)';
+  side.append(back);
+  bar.parentElement.append(side);
+  const main = document.querySelector('main');
+  const layer = bar.querySelector('[data-codex-appearance-owned="decoration-titlebar"]');
+  function paintAt(x,y){
+    // A pointer-transparent layer can still occlude text. Probe its painted clip in the fixture only.
+    const previous = layer.style.pointerEvents;
+    try {
+      layer.style.pointerEvents = 'auto';
+      return document.elementsFromPoint(x,y).includes(layer);
+    } finally {
+      layer.style.pointerEvents = previous;
+    }
+  }
+  observed.gaps = [];
+  for (const [width,right] of [[348,false],[208,false],[208,true]]){
+    side.style.width = width+'px';
+    side.style.left = right?'auto':'0';
+    side.style.right = right?'0':'auto';
+    main.style.marginInlineStart = right?'0':width+'px';
+    main.style.marginInlineEnd = right?width+'px':'0';
+    const before = back.getBoundingClientRect().toJSON();
+    instance.refresh();
+    const bounds = back.getBoundingClientRect();
+    const x = bounds.left+bounds.width/2;
+    const seam = right?side.getBoundingClientRect().left:side.getBoundingClientRect().right;
+    const towardMain = right?-1:1;
+    observed.gaps.push({
+      before, after:bounds.toJSON(),
+      menu:paintAt(x,35), main:[37,40,43].map(y=>paintAt(seam+towardMain,y)),
+      overlap:[37,40,43].map(y=>paintAt(x,y)||paintAt(seam-towardMain,y)),
+      returnHit:document.elementFromPoint(x,37)===back,
+      belowMenu:paintAt(seam+towardMain,45)
+    });
+  }
+  side.hidden = true;
+  instance.refresh();
+  observed.collapsedPaint = paintAt(bar.clientWidth-20,40);
+  side.remove();
+  main.style.margin = '0';
+  instance.refresh();
+  observed.alignedBottom = layer.getBoundingClientRect().bottom;
+  main.style.removeProperty('margin');
+  bar.prepend(trigger);
+  observed.back = inspectMenu();
+  observed.activeRows = ['selected','unselected','ordinary','slider','sliderRow'].map(background);
+  observed.empty = background('canvas');
+  observed.emptyHeading = getComputedStyle(byId('heading')).color;
+  byId('canvas').innerHTML = '<div data-testid="sites-grid"><article class="group/site-card" id="card"><div id="preview" class="bg-surface"></div></article></div>';
+  instance.refresh();
+  observed.populated = background('canvas');
+  observed.card = background('card');
+  observed.preview = background('preview');
+  byId('section').dataset.activeSection = 'false';
+  instance.refresh();
+  observed.inactive = background('canvas');
+  byId('section').dataset.activeSection = 'true';
+  instance.refresh();
+  observed.reactivated = background('canvas');
+  byId('canvas').innerHTML = '<div data-testid="sites-table"><div data-appgen-row id="row"><button id="rowHit" class="absolute inset-0 bg-transparent">Open</button></div></div>';
+  instance.refresh();
+  byId('rowHit').focus();
+  observed.focusedRow = [background('row'),background('rowHit')];
+  const editor = byId('editor');
+  editor.focus();
+  observed.focused = document.activeElement === editor && getComputedStyle(byId('edit')).outlineStyle === 'solid';
+  observed.editor = background('edit');
+  observed.text = getComputedStyle(editor).color;
+  observed.caret = getComputedStyle(editor).caretColor;
+  observed.submit = background('submit');
+  observed.submitText = getComputedStyle(byId('submit')).color;
+  observed.cancel = background('cancel');
+  observed.otherForm = background('other');
+  byId('submit').disabled = true;
+  observed.disabled = background('submit');
+  // Preserve the measured native account/action row. No fixed-position launcher can take its hits.
+  function footer(width,extra){
+    const root = document.createElement('aside');
+    root.className = 'footer-sample';
+    root.setAttribute('data-sidebar-navigation-root','');
+    root.style.width = width+'px';
+    root.innerHTML = '<div class="flex items-center h-toolbar gap-2 px-row-x">'+
+      '<div class="min-w-0 flex-1"><button data-block>A long account name that should truncate</button></div>'+
+      '<div class="flex items-center empty:hidden gap-1 pe-row-x">'+
+      (extra?'<button>+</button>':'')+'<button class="meter">%</button></div></div>';
+    document.querySelector('[data-app-shell-frame]').append(root);
+    return root;
+  }
+  const rect = el => el.getBoundingClientRect();
+  function receivesClicks(el){
+    const b = rect(el);
+    return [b.left+2, b.left+b.width/2, b.right-2].every(x=>
+      el.getRootNode().elementFromPoint(x,b.top+b.height/2)===el);
+  }
+  const cached = footer(348,false);
+  cached.hidden = true;
+  observed.footers = [];
+  for(const [width,extra] of [[348,false],[208,true]]){
+    const root = footer(width,extra);
+    const account = root.querySelector('[data-block]'), meter = root.querySelector('.meter');
+    const actions = meter.parentElement;
+    const before = [...actions.children].map(n=>rect(n).toJSON());
+    instance.syncManager();
+    instance.syncManager();
+    const button = instance.toggle;
+    const bounds = rect(button);
+    const dock = {
+      count:root.querySelectorAll('[data-codex-appearance-owned="launcher"]').length,
+      size:[bounds.width,bounds.height],
+      sameLine:bounds.top+bounds.height/2===rect(account).top+rect(account).height/2,
+      separate:rect(account).right<=bounds.left && bounds.right<=rect(actions).left,
+      nativeBefore:before,
+      nativeAfter:[...actions.children].map(n=>rect(n).toJSON()),
+      hits:[account,button,...actions.children].map(receivesClicks)
+    };
+    button.click();
+    dock.opened = instance.dialog.open;
+    instance.topClose.click();
+    dock.closed = !instance.dialog.open;
+    observed.footers.push(dock);
+    root.remove();
+  }
+  instance.syncManager();
+  observed.hiddenFooterWidth = rect(instance.toggle).width;
+  const lastFooter = footer(348,false);
+  instance.syncManager();
+  instance.destroy();
+  observed.footerRestored = [lastFooter.querySelector('.h-toolbar').children.length,
+    lastFooter.querySelector('.meter').getBoundingClientRect().width,instance.launcher.isConnected];
+  observed.restored = [background('canvas'),background('edit'),bar.querySelectorAll('[data-codex-appearance-owned]').length];
+  fixtureResult.textContent = JSON.stringify(observed);
+} catch (error) {
+  fixtureResult.textContent = JSON.stringify({error:String(error)});
+}
+</script>
+</html>

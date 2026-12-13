@@ -4,7 +4,9 @@
   "gate": "[data-app-shell-frame],main.main-surface",
   "regions": {
     "titlebar": [
-      "[data-app-shell-frame] > .h-toolbar-sm:has([data-app-shell-sidebar-trigger])"
+      "[data-app-shell-frame] > .h-toolbar-sm:has([data-app-shell-sidebar-trigger])",
+      "[data-app-shell-frame] > .h-toolbar-sm:has([id^='application-menu-trigger-'])",
+      "[data-app-shell-frame][data-app-shell-application-menu-bar='true'] > .h-toolbar-sm[class~='bg-(--header-tint)']"
     ],
     "navigation": [
       "[data-app-navigation-rail]"
@@ -34,7 +36,8 @@
       "[data-app-shell-main-surface] div:has(> [class~='group/activity-header'] > button[aria-expanded])"
     ],
     "composer": [
-      "[data-composer-surface-variant]:not([data-composer-utility-bar-variant='home'])",
+      "[data-composer-surface-variant]:not([data-composer-utility-bar-variant='home']):not([data-composer-placement='home'] [data-composer-surface-variant]:has(> [data-composer-body]))",
+      "[data-composer-placement='home'] [data-composer-surface-variant] > [data-composer-body]",
       "[data-composer-utility-bar-variant='home'] > [data-composer-body]"
     ],
     "attachments": [
@@ -100,9 +103,11 @@
       "[data-settings-panel] .border:has(> input.bg-transparent:is([type='text'],[type='search'],:not([type])))",
       ".unified-search-dialog > [role='presentation']:has(> input[role='combobox']) > input[role='combobox']",
       "[data-app-shell-main-surface] .border:has(> input.bg-transparent:is([type='text'],[type='search'],:not([type])))",
-      "[data-settings-panel] .cm-editor:has(.cm-content[role='textbox'])"
+      "[data-settings-panel] .cm-editor:has(.cm-content[role='textbox'])",
+      "[class~='group/user-message'] form:has([data-codex-escape-boundary] :is(.ProseMirror,textarea)):has(button[type='submit'])"
     ],
     "tooltips": [
+      "[data-thread-user-message-navigation-tooltip-preview]",
       "[role='tooltip']",
       "[popover].anchorHost-Owt6x_ > .surface-tkBoA3.card-wbKLhh"
     ],
@@ -119,9 +124,11 @@
       "[data-app-shell-main-surface] [class~='bg-surface/80']:has([data-app-shell-header-toolbar])"
     ],
     "pageCards": [
-      "[data-app-shell-main-surface] [data-new-slate-layout] .mx-auto.min-h-full.bg-surface",
+      "[data-app-shell-main-surface] [data-new-slate-layout] .mx-auto.min-h-full.bg-surface:not(.w-full.flex-1.flex-col)",
       "[data-app-shell-main-surface] aside.bg-surface.border-primary-outline",
       "[data-app-shell-main-surface] [data-new-slate-layout] .shadow-card",
+      "[data-app-shell-main-surface] article[class~='group/site-card']",
+      "[data-app-shell-main-surface] [data-testid='sites-loading-skeleton'] .bg-surface-card",
       "[data-app-shell-main-surface] .card-Zug7_a",
       "[data-composer-utility-rail]",
       "[data-app-shell-main-surface] .showcaseEmptyState-WrrpWI"
@@ -137,7 +144,8 @@
   "managerDock": {
     "rail": "[data-app-navigation-rail]",
     "footer": ":scope > .relative.shrink-0.w-9",
-    "reference": "[data-sidebar-destination='builtin:home']"
+    "reference": "[data-sidebar-destination='builtin:home']",
+    "accountActions": "[data-sidebar-navigation-root] .h-toolbar.px-row-x > .min-w-0.flex-1:has(button[data-block]) ~ .flex.items-center.gap-1[class~='empty:hidden']"
   },
   "unconfirmedRegions": [],
   "transparentSurfaces": {
@@ -150,6 +158,8 @@
       "[data-thread-scroll-footer]",
       ".flex.h-full.min-h-0.flex-col.bg-surface",
       ".flex.h-full.min-h-0.flex-col[class~='electron:bg-surface']",
+      ":is([data-space-browse],[data-new-slate-layout]) .mx-auto.min-h-full.w-full.flex-1.flex-col.bg-surface:not([data-active-section='false'] *)",
+      "[data-new-slate-layout] .mx-auto.min-h-0.bg-surface:has(.mx-auto.min-h-full.w-full.flex-1.flex-col.bg-surface)",
       ".pointer-events-none.absolute[class*='--app-shell-content-fade-height']"
     ],
     "sidebar": [
@@ -249,6 +259,8 @@
   "observedAttributes": [
     "class",
     "data-app-shell-sidebar-open",
+    "data-app-shell-application-menu-bar",
+    "data-active-section",
     "data-app-shell-trailing-sidebar-visible",
     "data-app-shell-responsive-sidebar",
     "data-composer-utility-bar-variant",
@@ -270,6 +282,7 @@
   },
   "titlebarGap": {
     "scope": "[data-app-shell-frame]",
+    "sidebar": "[data-sidebar-navigation-root]",
     "references": [
       "[data-app-shell-main-surface]",
       "[data-app-navigation-rail]"
@@ -336,6 +349,7 @@
   ],
   "activeTargets": [
     ".suggestionMenu-EeXWU_ [data-list-navigation-item].bg-primary-ghost-hover",
+    "[data-app-shell-main-surface] [data-appgen-row]:is(:hover,:focus-within)",
     "[data-codex-appearance~='sidebarRows'][aria-current='page']",
     "[data-codex-appearance~='sidebarRows'][data-app-action-sidebar-thread-selected='true']",
     "[data-codex-appearance~='navigation'] [aria-current='page']",
@@ -356,7 +370,7 @@
   },
   "workspacePane": "[data-app-shell-workspace] [data-app-shell-unified-tab-strip]",
   "bundledSkinLabel": "newLayoutSkin",
-  "hoverHitArea": "[data-sidebar-navigation-root] [data-app-action-sidebar-thread-row] button[data-interactive-row-button]",
+  "hoverHitArea": "[data-sidebar-navigation-root] [data-app-action-sidebar-thread-row] button[data-interactive-row-button],[data-app-shell-main-surface] :is([data-appgen-row],article[class~='group/site-card']) :is(button,a[href]).absolute.inset-0.bg-transparent",
   "bundledControlDefaults": {
     "neutral-dark": {
       "hover": {
@@ -479,6 +493,8 @@
     "dangerItem": "[data-codex-appearance~='menus'] [role^='menuitem'].text-danger",
     "settingsLink": "[data-settings-panel] a[href]:not(.cm-editor *)",
     "editorText": "[data-codex-appearance~='inputs'].cm-editor .cm-content[role='textbox']",
+    "menuLabel": "[data-codex-appearance~='titlebar'] [id^='application-menu-trigger-'].text-tertiary:not(:disabled,[aria-disabled='true'],[data-disabled])",
+    "spaceEmpty": "[data-codex-appearance~='chat'] [data-space-browse] .flex.flex-col.items-center.text-tertiary:has(> h2.text-heading-sm)",
     "palettes": {
       "kurumi-twilight": {
         "primary": "#A71032",
@@ -540,7 +556,14 @@
     "settingsSection": "[data-settings-panel] :is(.rounded-2xl.border,.rounded-2xl.overflow-hidden.ring-1)",
     "settingsNotice": "[data-settings-panel] [class~='group/settings'] aside.bg-surface.border",
     "stickyToolbar": "[data-settings-panel] .sticky.bg-surface",
+    "applicationMenu": "[data-app-shell-frame] > .h-toolbar-sm:has([id^='application-menu-trigger-'])",
+    "spaceContent": "[data-app-shell-main-surface] :is([data-space-browse],[data-new-slate-layout]) .mx-auto.min-h-full.w-full.flex-1.flex-col.bg-surface",
+    "messageEditor": "[class~='group/user-message'] form:has([data-codex-escape-boundary] :is(.ProseMirror,textarea)):has(button[type='submit'])",
+    "sitesListRow": "[data-app-shell-main-surface] [data-appgen-row]",
+    "sitesGridCard": "[data-app-shell-main-surface] article[class~='group/site-card']",
     "unifiedSearchSurface": ".unified-search-dialog > [role='presentation']:has(> input[role='combobox'])",
+    "homeComposerBody": "[data-composer-placement='home'] [data-composer-surface-variant] > [data-composer-body]",
+    "questionNodePreview": "[data-thread-user-message-navigation-tooltip-preview]",
     "nativeHoverPreview": "[popover].anchorHost-Owt6x_ > .surface-tkBoA3.card-wbKLhh",
     "nativeHoverTrigger": "[data-sidebar-navigation-root] [data-native-hover-card-trigger]:hover",
     "codeEditorViewport": "[data-settings-panel] .cm-editor:has(.cm-content[role='textbox'])",
@@ -558,6 +581,11 @@
   "pickerSurface": {
     "directPanel": ":scope > [data-symbol-picker][role='presentation'],:scope > div[role='presentation'].bg-surface-elevated-secondary.shadow-lg:only-child",
     "root": "[data-symbol-picker][role='presentation']"
+  },
+  "conversationSurfaces": {
+    "homeBody": "[data-composer-placement='home'] [data-composer-surface-variant] > [data-composer-body]",
+    "nodePreview": "[data-thread-user-message-navigation-tooltip-preview]",
+    "messageEditor": "[class~='group/user-message'] form[data-codex-appearance~='inputs']"
   },
   "imageComposer": {
     "rail": "[data-image-options-composer] [data-composer-trailing-controls]",

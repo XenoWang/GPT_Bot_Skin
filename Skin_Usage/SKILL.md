@@ -1,11 +1,11 @@
 ---
 name: codex-skin-usage
-description: Install, launch, switch, restore or troubleshoot local Codex Desktop Skins on Windows. Uses its bundled runtime, existing launch configuration and per-Skin opacity/language settings.
+description: Install, switch, restore or troubleshoot an existing Codex Desktop Skin on Windows. Use for launch setup, per-Skin appearance and language changes.
 ---
 
 # Codex Skin usage
 
-This package is self-contained. Resolve paths from this folder; no Creator or sibling runtime is required.
+Resolve commands and references from this package, which includes its own runtime.
 
 For a running client, use **主题 / Skin** to switch themes, change layout/opacity or language. Reuse known configuration and user choices; daily adjustments need no new inventory or environment scan.
 
@@ -20,4 +20,4 @@ Load only the relevant reference:
 
 Preserve the official Store client, login/profile, existing launch route and network choice. Never patch app files, force-close a client, weaken owner checks or silently migrate Python/PowerShell state. Prefer exact profiles. Otherwise use the most recent configured layout boundary at or below the actual client version. Record client and profile versions separately when investigating UI changes. Inspect relevant visible UI only; exclude external pages and protected contents. Loaded status or matched selectors do not prove visual correctness.
 
-Report actual results and limits. Private recovery records never grant approval, erase failures or enter releases. README is the full manual; routine switching need not load it.
+Keep private recovery records outside releases. They supply historical evidence only. Consult the [manual](README.md) for setup details.

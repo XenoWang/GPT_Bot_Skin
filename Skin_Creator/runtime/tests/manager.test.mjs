@@ -377,3 +377,36 @@ test('search and filter wrappers and reasoning slider rows remain transparent ac
   assert.ok(hover?.[0].includes('[data-reasoning-slider]'),version+' generic hover excludes slider');
  }
 });
+
+test('latest home and question navigation paint their inner surfaces',async t=>{
+ const {app,doc}=setup(t);
+ app.adapter=await readAdapter('26.1123.12889.0');
+ const home=app.adapter.conversationSurfaces.homeBody;
+ assert.ok(home.includes("data-composer-placement='home'")&&home.endsWith(' > [data-composer-body]'));
+ assert.ok(app.adapter.regions.composer.includes(home));
+ const host=new Node('div'),panel=new Node('div');
+ host.append(panel);
+ for(const n of [host,panel]){
+  n.closest=()=>null;
+  n.removeAttribute=k=>delete n.attributes[k];
+ }
+ host.matches=s=>s==='[data-slot="popover-content"]';
+ panel.matches=()=>false;
+ host.querySelector=s=>s===':scope > [data-thread-user-message-navigation-tooltip-preview]'?panel:null;
+ const dialogSelector=app.adapter.regions.dialogs.find(s=>s.startsWith("[role='dialog']:not("));
+ assert.ok(dialogSelector);
+ doc.querySelectorAll=s=>s===dialogSelector?[host]:s==='[data-thread-user-message-navigation-tooltip-preview]'?[panel]:[];
+ const style={surface:'#FFF0F5',text:'#2E1720',border:'#D98BA4',borderWidth:1};
+ app.active='spring-sakura';
+ app.bundledSkinIds=new Set([app.active]);
+ app.pack={manifest:{regions:{dialogs:{enabled:true,style},tooltips:{enabled:true,style},inputs:{enabled:true,style}}}};
+ app.refresh();
+ assert.equal(host.getAttribute('data-codex-appearance'),null);
+ assert.equal(panel.getAttribute('data-codex-appearance'),'tooltips');
+ assert.ok(app.style.textContent.includes('color:#69404E!important;opacity:1!important'));
+ app.pack.manifest.regions.tooltips.enabled=false;
+ app.refresh();
+ assert.equal(host.getAttribute('data-codex-appearance'),null);
+ assert.equal(panel.getAttribute('data-codex-appearance'),'dialogs');
+ assert.equal((await readAdapter('26.1111.2228.0')).conversationSurfaces,undefined);
+});

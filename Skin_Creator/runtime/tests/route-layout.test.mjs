@@ -204,6 +204,22 @@ for(const paint of ['solid','gradient','shared','emblem'])test(`refresh fills th
  }
  if(paint==='emblem'){const ornament=mounted.layer.children[0];assert.equal(ornament.style.opacity,'0.4');assert.equal(ornament.style.backgroundRepeat,'no-repeat');assert.equal(ornament.style.backgroundPosition,'right 154px top 8px');assert.match(ornament.style.cssText,/pointer-events:none/);}
  content.rect.top=48;content.rect.height=702;mounted.update();assert.equal(mounted.layer.style.bottom,'-12px');
+ const sidebar=new Node('sidebar');
+ sidebar.rect={left:0,right:52,top:36,bottom:750,width:52,height:714};
+ a.adapter.titlebarGap.sidebar='side';
+ frame.queries.set('side',[hidden,zero,inert,sidebar]);
+ mounted.update();
+ assert.ok(mounted.ro.watched.has(sidebar));
+ assert.ok(mounted.layer.style.clipPath);
+ assert.equal(mounted.layer.style.bottom,'-12px');
+ const oldClip=mounted.layer.style.clipPath;
+ sidebar.rect.width=sidebar.rect.right=240;
+ mounted.ro.fn();
+ assert.notEqual(mounted.layer.style.clipPath,oldClip);
+ frame.queries.set('side',[hidden,zero,inert]);
+ mounted.update();
+ assert.equal(mounted.ro.watched.has(sidebar),false);
+ assert.equal(mounted.layer.style.clipPath,'');
  content.rect.top=36;content.rect.height=714;mounted.update();assert.equal(mounted.layer.style.bottom,'0px');
  a.pack.manifest.regions.titlebar.enabled=false;a.refresh();assert.equal(a.mounted.has(bar),false);assert.deepEqual(bar.children,[button]);assert.equal(button.onclick,click);
  a.clear();assert.equal(window.listeners.get('resize')?.size??0,0);
@@ -211,9 +227,15 @@ for(const paint of ['solid','gradient','shared','emblem'])test(`refresh fills th
 
 test('navigation uses scoped neutral variables while preserving colored status paints',async t=>{
  const {a,Node,queries}=environment(t),nav=new Node('nav'),status=new Node('path');nav.append(status);status.style.color='#FF6764';
- const native=await adapter();queries.set('nav',[nav]);a.adapter.regions={navigation:['nav']};a.adapter.nativeComponents={navigation:native.nativeComponents.navigation};a.adapter.hoverTargets=['nav button'];a.adapter.activeTargets=['[data-codex-appearance~="sidebarRows"][aria-current="page"]'];
+ const native=await adapter();queries.set('nav',[nav]);a.adapter.regions={navigation:['nav']};a.adapter.nativeComponents={navigation:native.nativeComponents.navigation};a.adapter.hoverTargets=['nav button'];a.adapter.hoverInteractive=native.hoverInteractive;a.adapter.activeTargets=['[data-codex-appearance~="sidebarRows"][aria-current="page"]'];
  a.pack={manifest:{regions:{navigation:{enabled:true,style:{surface:'#21192F',text:'#FFFFFF'}}},hover:{surface:'#8050B5',surfaceOpacity:.38}}};a.refresh();
- assert.match(a.style.textContent,/--color-text-tertiary:#FFFFFF!important/);assert.match(a.style.textContent,/aria-current="page"\]\{background-color:rgba\(128,80,181,0.38\)!important/);
+ assert.match(a.style.textContent,/--color-text-tertiary:#FFFFFF!important/);
+ // The active row owns the highlight. Its slider exclusion belongs to the selector, not the paint.
+ const rows=a.style.textContent.split('}').map(rule=>rule.trim().split('{')).filter(([selector])=>selector.startsWith(a.adapter.activeTargets[0]));
+ assert.equal(rows.length,1);
+ const [[selector,paint]]=rows;
+ assert.match(selector,/:not\([^{}]*\[data-reasoning-slider\]/);
+ assert.match(paint,/(?:^|;)background-color:rgba\(128,80,181,0\.38\)!important(?:;|$)/);
  assert.match(a.style.textContent,/button:has\(path\[stroke='var\(--color-usage-meter-track\)'\]\)\{--color-usage-meter-symbol:#FFFFFF!important\}/);
  assert.doesNotMatch(a.style.textContent,/--color-usage-meter-(?:track|warning|fill):/);
  assert.equal(status.style.color,'#FF6764');assert.ok(!a.style.textContent.includes('svg{color:'));

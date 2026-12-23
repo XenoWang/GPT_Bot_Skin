@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <style>
   body { margin:0; --color-text:white }
-  .h-toolbar-sm { height:36px; background:#1c1f21; position:relative }
+  .h-toolbar-sm, #bar { height:36px; background:#1c1f21; position:relative }
   main { margin-top:8px }
   .bg-surface { background:rgb(24,24,24) }
   .text-tertiary { color:#888 }
@@ -127,14 +127,14 @@ try {
   bar.parentElement.append(side);
   const main = document.querySelector('main');
   const layer = bar.querySelector('[data-codex-appearance-owned="decoration-titlebar"]');
-  function paintAt(x,y){
+  function paintAt(x,y,surface=layer){
     // A pointer-transparent layer can still occlude text. Probe its painted clip in the fixture only.
-    const previous = layer.style.pointerEvents;
+    const previous = surface.style.pointerEvents;
     try {
-      layer.style.pointerEvents = 'auto';
-      return document.elementsFromPoint(x,y).includes(layer);
+      surface.style.pointerEvents = 'auto';
+      return document.elementsFromPoint(x,y).includes(surface);
     } finally {
-      layer.style.pointerEvents = previous;
+      surface.style.pointerEvents = previous;
     }
   }
   observed.gaps = [];
@@ -198,6 +198,129 @@ try {
   observed.otherForm = background('other');
   byId('submit').disabled = true;
   observed.disabled = background('submit');
+  // Desktop 26.1215 has a flex wrapper around a native menubar, without h-toolbar-sm.
+  instance.clear();
+  bar.className = 'flex items-center h-(--app-shell-application-menu-height) bg-(--header-tint)';
+  bar.style.display = 'flex';
+  const group = document.createElement('div');
+  group.setAttribute('role','menubar');
+  group.append(menu);
+  bar.append(group);
+  byId('inner').innerHTML = '<div role="menubar"><button id="application-menu-trigger-inner">Filter</button></div>';
+  const bars = /* SHIPPED_BARS */;
+  const placeholder = pack.assets[titlebar.ornament.asset];
+  const headerAssets = {...pack.assets, 'assets/scene.png':placeholder,
+    'assets/decal-hairclip.png':placeholder, 'assets/decal-n.png':placeholder};
+  instance.bundledSkinIds = new Set(bars.map(item=>item.id));
+  side.hidden = false;
+  side.style.cssText = 'position:absolute;top:36px;left:0;width:348px;height:240px';
+  bar.parentElement.append(side);
+  observed.desktopBars = {};
+  for(const manifest of bars){
+    instance.clear();
+    instance.active = manifest.id;
+    instance.dimensions = {'assets/scene.png':[innerWidth,innerHeight]};
+    instance.pack = {manifest,assets:headerAssets};
+    const routes = observed.desktopBars[manifest.id] = {};
+    for(const route of ['chat','settings']){
+      if(route==='chat')bar.prepend(trigger);else trigger.remove();
+      main.style.margin = route==='chat'?'0 0 0 348px':'8px 0 0 348px';
+      instance.refresh();
+      const layers = bar.querySelectorAll(':scope > [data-codex-appearance-owned]');
+      const surface = layers[0], ornament = surface?.querySelector('[data-codex-appearance-part="ornament"]');
+      const m = menu.getBoundingClientRect();
+      routes[route] = {
+        identified:bar.matches(adapter.surfaceReview.applicationMenu),
+        menuHit:document.elementFromPoint(m.left+4,m.top+4)===menu,
+        backClear:document.elementFromPoint(55,38)===back && (!surface || !paintAt(55,38,surface)),
+        height:bar.getBoundingClientRect().height,
+        otherToolbar:byId('inner').hasAttribute('data-codex-appearance-bg'),
+        layers:layers.length,native:background('bar'),
+        passThrough:!!surface && getComputedStyle(surface).pointerEvents==='none',
+        bottom:surface?.getBoundingClientRect().bottom,
+        gapPainted:!!surface && paintAt(360,40,surface),
+        gradient:!!surface && getComputedStyle(surface).backgroundImage.includes('linear-gradient'),
+        ornament:!!ornament && getComputedStyle(ornament).backgroundImage!=='none',
+        sharedScene:surface?.dataset.sharedScene==='true' && !!surface.querySelector('img[data-codex-appearance-image]'),
+        fill:surface && getComputedStyle(surface).backgroundColor,
+        decals:surface?.querySelectorAll('[data-codex-appearance-part="decal"]').length
+      };
+    }
+  }
+  instance.clear();
+  instance.pack = pack;
+  instance.active = theme.id;
+  menu.id = 'unrelated-menu-item';
+  instance.refresh();
+  observed.unrelatedMenuIgnored = !bar.hasAttribute('data-codex-appearance-bg') &&
+    !bar.matches(adapter.surfaceReview.applicationMenu);
+  // Keep real PNG dimensions and the approved subject rectangles. Only image bytes are synthetic.
+  instance.clear();
+  const planeptune = /* PLANEPTUNE */;
+  const planeId = planeptune.manifest.id;
+  instance.active = planeId;
+  instance.dimensions = planeptune.dimensions;
+  instance.pack = {manifest:planeptune.manifest,
+    assets:Object.fromEntries(Object.keys(planeptune.dimensions).map(name=>[name,placeholder]))};
+  side.replaceChildren();
+  const header = document.createElement('div');
+  header.className = 'header-LjJHnp';
+  side.append(header);
+  const box = n => {
+    const b=n.getBoundingClientRect();
+    return [b.left,b.top,b.width,b.height];
+  };
+  observed.sidebarArt=[];
+  for(const [height,headerHeight,mode] of [[996,119,'split'],[720,119,'split'],[996,86,'split'],[720,0,'merged']]){
+    side.style.height = height+'px';
+    header.style.height = headerHeight+'px';
+    planeptune.manifest.sidebarLayout.mode = mode;
+    instance.refresh();
+    observed.sidebarArt.push([...side.querySelectorAll('[data-codex-appearance-image="foreground"]')]
+      .filter(img=>img.parentElement.getBoundingClientRect().height>0)
+      .map(img=>({label:img.parentElement.getAttribute('data-codex-appearance-part'),pane:box(img.parentElement),image:box(img)})));
+  }
+  const sample = document.createElement('div');
+  const cells = '<thead><tr><th>First</th><th>Last</th></tr></thead><tbody><tr><td>A</td><td>B</td></tr></tbody>';
+  sample.innerHTML = '<div data-markdown-text-style="assistant-message"><div data-markdown-table>'+
+    '<div id="scrollTest" data-horizontal-scroll style="overflow-x:auto"><table id="reply">'+cells+
+    '</table></div></div><pre id="code" data-code-block>sample</pre></div>'+
+    '<table id="outside">'+cells+'</table><div id="composer" data-composer-surface-variant="default"></div>';
+  main.append(sample);
+  // A transparent table alone would still show native fills on rows, headers and cells.
+  const reply = byId('reply');
+  const boxes = [reply,...reply.querySelectorAll('thead,tbody,tr,th,td')];
+  for(const box of boxes)box.style.background = '#333 linear-gradient(#333,#444)';
+  const inline = document.createElement('code');
+  inline.style.backgroundColor = '#162637';
+  reply.rows[1].cells[0].append(inline);
+  instance.refresh();
+  const tableStyle = observed.tableStyle = {
+    layers:boxes.map(n=>[getComputedStyle(n).backgroundColor,getComputedStyle(n).backgroundImage]),
+    border:getComputedStyle(reply).borderLeft, inline:getComputedStyle(inline).backgroundColor,
+    other:background('outside'), code:background('code'),
+    composer:background('composer'), scrolling:getComputedStyle(byId('scrollTest')).overflowX,
+    insets:[...byId('reply').rows].flatMap(row=>[
+      getComputedStyle(row.cells[0]).paddingInlineStart,getComputedStyle(row.cells[1]).paddingInlineEnd])
+  };
+  tableStyle.saved = [];
+  for(const alpha of [0,0.72,1]){
+    instance.opacityPreferences[planeId] = {'regions.tables.style.surfaceOpacity':alpha};
+    planeptune.manifest.regions.tables.style.surfaceOpacity=alpha;
+    instance.refresh();
+    tableStyle.saved.push(background('reply'));
+  }
+  delete instance.opacityPreferences[planeId];
+  planeptune.manifest.regions.tables.style.surfaceOpacity=1;
+  instance.bundledSkinIds.delete(planeId);
+  instance.refresh();
+  tableStyle.unbundled=background('reply');
+  instance.clear();
+  sample.remove();
+  instance.pack=pack;
+  instance.active=theme.id;
+  side.remove();
+  main.style.removeProperty('margin');
   // Preserve the measured native account/action row. No fixed-position launcher can take its hits.
   function footer(width,extra){
     const root = document.createElement('aside');

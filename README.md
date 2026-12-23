@@ -40,6 +40,10 @@ python -X utf8 -m unittest discover -s Skin_Creator/runtime/tests -p test_*.py -
 
 历史资料和原始测试记录留在根 `.local/`，入口见 [LOCAL_CONTEXT.md](LOCAL_CONTEXT.md)。未运行真实客户端与完整创作的检查不能宣称实机验收。
 
+## 许可证
+
+本项目原创内容采用 [MITNC-1.0（MIT + NO CLAUDE）](LICENSE)。第三方软件、角色和美术素材仍受各自的许可与权利约束。
+
 ## English
 
 This repository provides two independently distributable packages: [Creator](Skin_Creator/README.md) for authoring, inventory, image processing and previews; and [Usage](Skin_Usage/README.md) for installing/managing Skins. Each contains its own runtime and launchers and works without the other folder.
@@ -47,3 +51,5 @@ This repository provides two independently distributable packages: [Creator](Ski
 Use each package's `Build-Zip.py` command above to create a ZIP from its reviewed allowlist. Local configuration, sessions, logs, caches and developer tests are excluded; existing ZIPs are not overwritten. Do not blindly compress a used working directory. Skill distribution ZIPs are separate from the data-only Skin folders exported by Creator.
 
 Canonical source is maintained under `Skin_Creator/runtime/`. Synchronization to Usage is an explicit developer operation, not a runtime dependency. The regression command above is for the source checkout; follow the applicable test approval policy. Historical records stay in ignored local maintenance directories. Official client files, signatures and profiles remain intact; compatibility and native visual acceptance require evidence for the actual client version.
+
+Original work by XenoWang is licensed under [MITNC-1.0](LICENSE). Third-party software, characters and artwork remain subject to their respective rights and licenses.

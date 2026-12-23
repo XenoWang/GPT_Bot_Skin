@@ -3,12 +3,12 @@
   "files": {
     "adapters/codex-26.1103.json": "7bb2f81abd51f002ec2e6111e8c4a06b373f038695257fad2d8153c89e25674c",
     "assets/codex-launcher.ico": "7c4bd139c305ac4de332c12cf4a3b10184715990afcf48b49f2478fbd1b0e19e",
-    "dist/cdp-payload.js": "65ca70b7a2a01a959bfc2ea33c25221a1d570ba5cf96d5ebcfee1769c0afc5d8",
-    "dist/cdp-payload.json": "ab518e52f71bb4bf15c56ce4b8b8e3212227f05ab7c234537cd046290c2bea3c",
+    "dist/cdp-payload.js": "a748da5e9c2919f01be7ac302544b7d18cf01fda5f2bc67dfdda19495a383b47",
+    "dist/cdp-payload.json": "e408c05bbc4fb2be6c8215f9575f4fe4c0a63e7e0fc92437a0e37be2e4993bc6",
     "locales/en.json": "9e7929214309912fae97c9912cf8c05e15c3ab59461879ba384bf8c9fb3ce4d3",
     "locales/zh-CN.json": "213b931aff828ef3e5c7790326a3a95d2953fbc66d1b99ab59b32bdd2fd2be1e",
-    "renderer/core.mjs": "e38bf6e77e3ed6e4b050e7c57d236be0918898bd9c57d0d1c0b6da2debfea397",
-    "renderer/runtime.mjs": "e872df7e7f71e10cdfc6135df17530affeb4e610f5292b53c11b7af06cc91184",
+    "renderer/core.mjs": "361388f000583cce94eda01ff8d3113f5302d6e3a2d8a055bd4dcf132e80ab9a",
+    "renderer/runtime.mjs": "c2cff59aeabd57f00177a182243347e9e632bb65bd51cf34b093503ebc55bb0b",
     "runtime-profile.json": "93373f18766df2cef53aaf6896bb63352d60411b068e49f78fb3cbb69dc232a7",
     "scripts/Assert-CdpOwner.ps1": "d580f4b52d9d7cca172d59833f6109b08335292949b6b697925faf7eb7d23070",
     "scripts/Configure-CodexSkin.ps1": "8f3c9dd07d6290151a512c493db6f4c31d5d698537ba9cc8aeb9967f96d43b59",
@@ -41,13 +41,12 @@
     "adapters/versions.json": "1e2f2fdee3d18c43de10fc74badf88cefa6eb90546310533de011b613bc1ee91",
     "adapters/codex-26.1111.json": "c07bcfa891aa873bb8ca4e30eb39ecf6a0df9edaf40dd899470bfdbaee0b8388",
     "scripts/adapter-registry.mjs": "7794dc139a70192cc24637dc94ccf896c59ce32bb2bae2128296c8b4ebf50d2c",
-    "themes/planeptune-sisters/manifest.json": "45cb2d5261dded8a9c8c5989826366c0dc6006326ab3b124c5d1b7dd3d0a779f",
-    "themes/planeptune-sisters/assets/chat.png": "64f8aa1c0cdc2992121324dd0e5085f7b447eb2ae67cc41ff30843876be63090",
+    "themes/planeptune-sisters/manifest.json": "1e1c2297a40f2b825df1f267eb80f49bdee43a3605ca0b23d352c53adfbf4fc1",
+    "themes/planeptune-sisters/assets/chat.png": "9871a352c176cf81bdbb4a37aca2f013a71341a0ff38383016443dd437f5f1d6",
     "themes/planeptune-sisters/assets/decal-hairclip.png": "16a2a0301ae819df000f6a8e1e2a42bdbe1ca4a7bedfde58de63d93f23f390b7",
     "themes/planeptune-sisters/assets/decal-n.png": "4410486066104d763afc3321dd6cd252fff09bf110ab50e2b5ed12f824f4f22a",
-    "themes/planeptune-sisters/assets/sidebar.png": "5a2da34b69e745ff5699b04622c4da54580d634fd5ce0f981a59e55dc6694982",
-    "themes/planeptune-sisters/assets/sidebarBody.png": "3425acaebb7b964dd9fed978f0e059805d573fdae4a6d0da4d28747531558a60",
-    "themes/planeptune-sisters/assets/sidebarHeader.png": "5de703f259b1058150cdc73722a3b1ea33f0f91b3114da537fdc6666a42b7032",
-    "adapters/codex-26.1117.json": "25acbb05d0feff4f21438803e65fc3b3bd8dd1796a9bdaed1d2208b58dc68dc3"
+    "themes/planeptune-sisters/assets/sidebar.png": "fa156e35691b61ec383bba9c79015d058ac86ae8ab145e3c551d3c412fdb2918",
+    "themes/planeptune-sisters/assets/sidebarHeader.png": "3643bdd9d2531017891659d9c34cdbc49062ed7038b1bf6327e6bbc177d5200d",
+    "adapters/codex-26.1117.json": "6224aa22a342ee349e16bc57a07cb9e8a150c36e54f02a611e91f87669c1df11"
   }
 }

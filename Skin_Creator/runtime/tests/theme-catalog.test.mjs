@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {bundledPacks} from '../scripts/build-cdp-payload.mjs';
 import {createHash} from 'node:crypto';
-import {opacityOptions,withOpacityOverrides} from '../renderer/core.mjs';
+import {opacityOptions,withOpacityOverrides,scenePlacement} from '../renderer/core.mjs';
 
 async function fixture(t){
  const parent=process.env.CODEX_THEME_TEST_ROOT;assert.ok(parent);const root=await mkdtemp(path.join(parent,'catalog-'));t.after(()=>rm(root,{recursive:true,force:true}));
@@ -30,16 +30,47 @@ test('catalog rejects traversal duplicates changed defaults identity mismatch an
 test('Usage preserves the locked separate theme artwork, split layout and adjustable decoration fields',async()=>{
  const usage=fileURLToPath(new URL('../../../Skin_Usage/runtime/',import.meta.url)),p=(await bundledPacks(usage)).find(p=>p.manifest.id==='planeptune-sisters'),m=p.manifest;
  assert.equal(m.name,'紫耀双星');assert.equal(m.schemaVersion,2);assert.equal(m.scene.scope,'main');assert.deepEqual(m.scene.regions,['chat']);assert.equal(m.sidebarLayout.mode,'split');
- assert.deepEqual(m.scene.placements.map(p=>p.viewport),[[1342,756],[1920,1032]]);assert.deepEqual(m.scene.placements[1].frame,[52,44,1868,988]);
+ // Chat and settings now have different insets. Keep the old rail layout as well.
+ for(const [w,h] of [[1342,756],[1920,1032]]){
+  const slots=m.scene.placements.filter(p=>p.viewport[0]===w&&p.viewport[1]===h&&p.pixelRatio===1);
+  assert.deepEqual(slots.map(p=>p.frame),[[0,36,w,h-36],[0,44,w,h-44],[52,44,w-52,h-44]]);
+  for(const slot of slots)assert.deepEqual(slot.source,[1868,1052]);
+ }
  for(const bg of [m.scene.background,m.regions.sidebar.background,m.sidebarLayout.header,m.sidebarLayout.body]){assert.equal(bg.blackOverlay,.6);assert.equal(bg.blurFill,false);assert.equal(bg.maxScale,1);}
  assert.equal(m.regions.userMessages.style.surface,'#542B87');assert.equal(m.regions.userMessages.style.surfaceOpacity,.85);assert.equal(m.regions.userMessages.style.text,'#FFFFFF');assert.equal(m.regions.assistantMessages.style.surfaceOpacity,0);
  assert.deepEqual(m.regions.titlebar.decals.map(d=>d.symbol??d.asset),['assets/decal-hairclip.png','A','B','X','Y','assets/decal-n.png']);assert.deepEqual(m.regions.navigation.decals.map(d=>d.symbol),['up','left','right','down']);assert.equal(m.regions.sidebar.decals,undefined);
- assert.deepEqual(Object.keys(p.assets).sort(),['assets/chat.png','assets/decal-hairclip.png','assets/decal-n.png','assets/sidebar.png','assets/sidebarBody.png','assets/sidebarHeader.png']);
- // Fingerprint comes from the user-accepted final pose lock, before Usage integration.
- assert.equal(createHash('sha256').update(Buffer.from(p.assets['assets/chat.png'].split(',')[1],'base64')).digest('hex'),'64f8aa1c0cdc2992121324dd0e5085f7b447eb2ae67cc41ff30843876be63090');
+ assert.deepEqual(Object.keys(p.assets).sort(),['assets/chat.png','assets/decal-hairclip.png','assets/decal-n.png','assets/sidebar.png','assets/sidebarHeader.png']);
+ assert.equal(m.sidebarLayout.body.asset,m.regions.sidebar.background.asset);
+ // Use the original v13 processing receipt, before the former 1868 x 988 crop.
+ const png=name=>Buffer.from(p.assets['assets/'+name+'.png'].split(',')[1],'base64');
+ assert.equal(createHash('sha256').update(png('chat')).digest('hex'),'9871a352c176cf81bdbb4a37aca2f013a71341a0ff38383016443dd437f5f1d6');
+ for(const [name,size] of [['chat',[1868,1052]],['sidebar',[887,1774]],['sidebarHeader',[1967,800]]]){
+  const bytes=png(name);assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],size);
+ }
  const options=opacityOptions(m);assert.equal(options.length,39);assert.equal(options.filter(o=>o.key.includes('.decals.')).length,10);
  const changed=withOpacityOverrides(m,{'scene.background.blackOverlay':.4,'regions.userMessages.style.surfaceOpacity':.7,'regions.navigation.decals.2.opacity':.3});assert.equal(changed.scene.background.blackOverlay,.4);assert.equal(changed.regions.userMessages.style.surfaceOpacity,.7);assert.equal(changed.regions.navigation.decals[2].opacity,.3);assert.equal(m.scene.background.blackOverlay,.6);assert.equal(m.regions.userMessages.style.surfaceOpacity,.85);
  for(const key of ['source','prompt','confirmations','inventory','events','decalAssets'])assert.equal(m[key],undefined);
+});
+
+test('full scene covers the measured desktop bounds without changing the default scale policy',async()=>{
+ const usage=fileURLToPath(new URL('../../../Skin_Usage/runtime/',import.meta.url));
+ const {scene}=(await bundledPacks(usage)).find(p=>p.manifest.id==='planeptune-sisters').manifest;
+ const source=[1868,1052],cache=new Map();
+ for(const [w,h,dpr] of [[1342,756,1],[1920,1032,1],[2560,1440,1.25],[1060,960,1]]){
+  for(const [left,top] of [[0,36],[0,44],[52,44]]){
+   const frame=[left,top,w-left,h-top];
+   const normal=scenePlacement(scene,[w,h],dpr,frame,source,cache);
+   const fill=scenePlacement(scene,[w,h],dpr,frame,source,cache,true);
+   assert.ok(normal.width<=source[0]+1e-8&&normal.height<=source[1]+1e-8);
+   if(w===1920&&left===0)assert.equal(normal.covered,false);
+   assert.equal(fill.covered,true);
+   assert.ok(fill.x<=left+1e-8&&fill.y<=top+1e-8&&fill.x+fill.width>=w-1e-8&&fill.y+fill.height>=h-1e-8);
+   assert.ok(Math.abs(fill.width/source[0]-fill.height/source[1])<1e-9);
+   assert.ok(Math.abs(fill.width-frame[2])<1e-8||Math.abs(fill.height-frame[3])<1e-8);
+   assert.equal(scenePlacement(scene,[w,h],dpr,frame,source,cache),normal);
+  }
+ }
+ assert.equal(cache.size,8);
 });
 
 test('Usage bundles the requested unified Sakura data while Creator retains its original sample set',async()=>{

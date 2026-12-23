@@ -1,0 +1,3 @@
+# Release manifests hash the exact license bytes.
+Skin_Creator/LICENSE text eol=lf
+Skin_Usage/LICENSE text eol=lf

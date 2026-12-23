@@ -167,12 +167,18 @@ export function sharedSceneFit({width,height,left,top,sourceWidth,sourceHeight,s
   return {...f,x:f.x-left,y:f.y-top,covered:f.width>=width-.01&&f.height>=height-.01};
 }
 
-export function scenePlacement(scene,viewport,pixelRatio,frame,source,cache){
-  const key=JSON.stringify([viewport,pixelRatio,frame,source,scene.background.asset,scene.background.subject]);
+export function scenePlacement(scene,viewport,pixelRatio,frame,source,cache,coverArtwork=false){
+  const key=JSON.stringify([viewport,pixelRatio,frame,source,scene.background.asset,scene.background.subject,coverArtwork]);
   if(cache.has(key))return cache.get(key);
   const profile=scene.placements?.find(p=>p.pixelRatio===pixelRatio&&JSON.stringify([p.viewport,p.frame,p.source])===JSON.stringify([viewport,frame,source]));
   const [left,top,width,height]=frame;
-  const f=profile?{x:profile.image[0]+left,y:profile.image[1]+top,width:profile.image[2],height:profile.image[3],covered:profile.image[2]>=width-.01&&profile.image[3]>=height-.01,precomputed:true}:sharedSceneFit({width,height,left:-left,top:-top,sourceWidth:source[0],sourceHeight:source[1],subject:scene.background.subject});
+  let f=profile?{x:profile.image[0]+left,y:profile.image[1]+top,width:profile.image[2],height:profile.image[3],covered:profile.image[2]>=width-.01&&profile.image[3]>=height-.01,precomputed:true}:sharedSceneFit({width,height,left:-left,top:-top,sourceWidth:source[0],sourceHeight:source[1],subject:scene.background.subject});
+  // Keep a protected placement whenever it covers the full scene. A bundled skin may
+  // opt into proportional edge cropping when the viewport outgrows that placement.
+  if(coverArtwork&&!f.covered){
+    const fill=fitImage(width,height,...source,scene.background.subject,Infinity,'cover');
+    f={...fill,x:left+fill.x,y:top+fill.y,covered:fill.width>=width-.01&&fill.height>=height-.01,precomputed:false};
+  }
   if(cache.size>=8)cache.delete(cache.keys().next().value);cache.set(key,f);return f;
 }
 

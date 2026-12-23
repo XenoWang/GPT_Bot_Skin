@@ -196,6 +196,7 @@ export class Appearance {
   const hitOnly=this.adapter.hoverHitArea?HIT_ONLY_BUTTONS+','+this.adapter.hoverHitArea:HIT_ONLY_BUTTONS;
   const controlAppearance=this.adapter.controlAppearance;
   const palette=this.bundledSkinIds?.has(this.active)?controlAppearance?.palettes[this.active]:null;
+  const replyTable=this.bundledSkinIds?.has(this.active)&&this.adapter.bundledControlDefaults?.[this.active]?.replyTable;
   const imageComposer=this.adapter.imageComposer;
   const imageButtons=imageComposer?imageComposer.rail+' '+imageComposer.buttons:null;
   // The reasoning slider owns its track, ticks, thumb and keyboard focus inside the menu row.
@@ -229,6 +230,14 @@ export class Appearance {
     if(visual||this.adapter.outermostRegions?.includes(name))nodes=nodes.filter(n=>!nodes.some(parent=>parent!==n&&parent.contains(n)));this.counts[name]=nodes.length;
     for(const n of nodes){if(!desired.has(n))desired.set(n,new Set());desired.get(n).add(name);this.tag(n,name);if(visual){visualNodes.add(n);if(!this.mounted.has(n)){if(background)this.mountBackground(n,name,background,shared);else this.mountDecoration(n,name,rule);}else this.mounted.get(n)?.update();}}
    const selector=`[${MARK}~="${name}"]`,style=rule.gradient||solidTitlebar?Object.fromEntries(Object.entries(rule.style??{}).filter(([key])=>!['surface','surfaceOpacity'].includes(key))):rule.style;if(name==='scrollbars'){const s=rule.style??{};if(s.text&&s.surface)css.push(`${selector}{scrollbar-color:${s.text} ${s.surface}!important}`);}else css.push(`${selector}{${declarations(style)}}`);
+   if(name==='tables'&&replyTable&&style?.surface){
+    const table=`[data-markdown-text-style="assistant-message"] [data-markdown-table] table${selector}`;
+    const sections=table+' > :is(thead,tbody,tfoot)',rows=sections+' > tr',cells=rows+' > :is(th,td)';
+    // Only the table boxes are transparent. Nested code and other controls keep their own surfaces.
+    css.push(`${table},${sections},${rows},${cells}{background-color:transparent!important;background-image:none!important}`);
+    css.push(`${table}{border-color:${rgba(replyTable.border,style.borderOpacity)}!important}`);
+    css.push(`${cells}:first-child{padding-inline-start:${replyTable.cellInset}px!important}${cells}:last-child{padding-inline-end:${replyTable.cellInset}px!important}`);
+   }
     if(name==='inputs'&&style&&this.adapter.inputFrameElements){
     const box=selector+':is('+this.adapter.inputFrameElements+'):not(:disabled,[aria-disabled="true"],[aria-invalid="true"]):not(:has(> :is(input,textarea,select):is([aria-invalid="true"],:disabled)))';
     const border=style.border??dialogRule?.style?.border;
@@ -388,6 +397,7 @@ export class Appearance {
  }
   mountBackground(node,name,bg,shared=false){
   const layer=el('div');layer.setAttribute(OWN,`background-${name}`);layer.setAttribute('aria-hidden','true');layer.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1;border-radius:inherit;-webkit-app-region:initial!important';
+  const coverArtwork=this.bundledSkinIds?.has(this.active)&&this.adapter.bundledControlDefaults?.[this.active]?.coverArtwork===true;
   const layout=name==='sidebar'?this.pack.manifest.sidebarLayout:null;
   const chatLayout=name==='chat'?this.pack.manifest.chatLayout:null;
   const makePart=(background,label)=>{
@@ -396,7 +406,7 @@ export class Appearance {
    const art=el('img');art.setAttribute('data-codex-appearance-image','foreground');art.alt='';art.src=url;art.style.cssText='position:absolute;max-width:none;max-height:none;pointer-events:none';pane.append(art);
    const mask=el('div');mask.style.cssText=`position:absolute;inset:0;background:rgba(0,0,0,${background.blackOverlay});pointer-events:none`;pane.append(mask);layer.append(pane);
     let cachedKey,cachedFit;
-    return {pane,art,fill,place:(top,height,override)=>{pane.style.top=top+'px';pane.style.height=height+'px';pane.style.display=height>0?'block':'none';if(height<=0)return;const [sw,sh]=this.dimensions[background.asset],key=[node.clientWidth,height,sw,sh].join(':');if(!override&&cachedKey!==key){cachedFit=fitImage(node.clientWidth,height,sw,sh,background.subject,background.maxScale??1,background.fit,background.cropTop??0);cachedKey=key;}const f=override??cachedFit;Object.assign(art.style,{width:f.width+'px',height:f.height+'px',left:f.x+'px',top:f.y+'px'});}};
+    return {pane,art,fill,place:(top,height,override)=>{pane.style.top=top+'px';pane.style.height=height+'px';pane.style.display=height>0?'block':'none';if(height<=0)return;const [sw,sh]=this.dimensions[background.asset],key=[node.clientWidth,height,sw,sh].join(':');if(!override&&cachedKey!==key){cachedFit=fitImage(node.clientWidth,height,sw,sh,background.subject,coverArtwork&&name==='sidebar'?Infinity:(background.maxScale??1),background.fit,background.cropTop??0);cachedKey=key;}const f=override??cachedFit;Object.assign(art.style,{width:f.width+'px',height:f.height+'px',left:f.x+'px',top:f.y+'px'});}};
   };
   const body=makePart(bg,'body'),splitBody=layout?.body?makePart(layout.body,'split-body'):null,header=layout?makePart(layout.header,'header'):null;
   let extensionFill=null,extensionLeft=null;
@@ -434,7 +444,7 @@ export class Appearance {
      const shown=n=>n.getBoundingClientRect().width>0&&n.getBoundingClientRect().height>0&&getComputedStyle(n).visibility!=='hidden'&&!n.closest('[inert],[aria-hidden="true"]');
      const mainScope=this.pack.manifest.scene.scope==='main',rail=mainScope?[...document.querySelectorAll(this.adapter.chatLayoutState?.rail??'[data-app-navigation-rail]')].find(shown)?.getBoundingClientRect():null,main=mainScope?[...document.querySelectorAll('[data-app-shell-main-surface]')].find(shown)?.getBoundingClientRect():null;
      const sceneLeft=rail?(rail.left<innerWidth/2?rail.right:0):0,sceneRight=rail&&rail.left>=innerWidth/2?rail.left:innerWidth,sceneTop=main?.top??0;
-     this.sceneCache??=new Map();const placement=scenePlacement(this.pack.manifest.scene,[innerWidth,innerHeight],devicePixelRatio,[sceneLeft,sceneTop,sceneRight-sceneLeft,innerHeight-sceneTop],[sw,sh],this.sceneCache);
+     this.sceneCache??=new Map();const placement=scenePlacement(this.pack.manifest.scene,[innerWidth,innerHeight],devicePixelRatio,[sceneLeft,sceneTop,sceneRight-sceneLeft,innerHeight-sceneTop],[sw,sh],this.sceneCache,coverArtwork);
      sceneFit={...placement,x:placement.x-rect.left,y:placement.y-rect.top};
      layer.dataset.sceneCovered=String(sceneFit.covered);layer.dataset.sharedScene='true';
      if(titlebarRefs)sharedHeight+=updateTitlebar(node,layer,this.adapter.titlebarGap,ro,titlebarRefs);

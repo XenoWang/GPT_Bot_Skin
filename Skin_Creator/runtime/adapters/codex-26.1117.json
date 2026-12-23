@@ -6,6 +6,7 @@
     "titlebar": [
       "[data-app-shell-frame] > .h-toolbar-sm:has([data-app-shell-sidebar-trigger])",
       "[data-app-shell-frame] > .h-toolbar-sm:has([id^='application-menu-trigger-'])",
+      "[data-app-shell-frame][data-app-shell-application-menu-bar='true'] > :has(> [role='menubar'] [id^='application-menu-trigger-'])",
       "[data-app-shell-frame][data-app-shell-application-menu-bar='true'] > .h-toolbar-sm[class~='bg-(--header-tint)']"
     ],
     "navigation": [
@@ -458,6 +459,11 @@
       "regions": {}
     },
     "planeptune-sisters": {
+      "coverArtwork": true,
+      "replyTable": {
+        "border": "#A88AC8",
+        "cellInset": 12
+      },
       "regions": {
         "settings": {
           "surface": "#21192F",
@@ -556,7 +562,7 @@
     "settingsSection": "[data-settings-panel] :is(.rounded-2xl.border,.rounded-2xl.overflow-hidden.ring-1)",
     "settingsNotice": "[data-settings-panel] [class~='group/settings'] aside.bg-surface.border",
     "stickyToolbar": "[data-settings-panel] .sticky.bg-surface",
-    "applicationMenu": "[data-app-shell-frame] > .h-toolbar-sm:has([id^='application-menu-trigger-'])",
+    "applicationMenu": "[data-app-shell-frame] > .h-toolbar-sm:has([id^='application-menu-trigger-']),[data-app-shell-frame][data-app-shell-application-menu-bar='true'] > :has(> [role='menubar'] [id^='application-menu-trigger-'])",
     "spaceContent": "[data-app-shell-main-surface] :is([data-space-browse],[data-new-slate-layout]) .mx-auto.min-h-full.w-full.flex-1.flex-col.bg-surface",
     "messageEditor": "[class~='group/user-message'] form:has([data-codex-escape-boundary] :is(.ProseMirror,textarea)):has(button[type='submit'])",
     "sitesListRow": "[data-app-shell-main-surface] [data-appgen-row]",

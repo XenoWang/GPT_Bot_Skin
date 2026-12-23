@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -41,6 +42,26 @@ class NativeSurfaces(unittest.TestCase):
             ('ENGLISH', 'locales/en.json'),
         ):
             page = page.replace('/* ' + name + ' */', (ROOT / path).read_text('utf-8'))
+        # Exercise the four shipped titlebar contracts without copying private state or large images.
+        usage = ROOT.parents[1] / 'Skin_Usage' / 'runtime'
+        catalog = json.loads((usage / 'theme-catalog.json').read_text('utf-8'))
+        bars = []
+        for key in catalog['skinIds']:
+            manifest = json.loads((usage / 'themes' / key / 'manifest.json').read_text('utf-8'))
+            item = {'id': key, 'regions': {'titlebar': manifest['regions']['titlebar']}}
+            if 'titlebar' in manifest.get('scene', {}).get('regions', []):
+                item['scene'] = manifest['scene']
+            bars.append(item)
+        page = page.replace('/* SHIPPED_BARS */', json.dumps(bars))
+        folder = usage / 'themes' / 'planeptune-sisters'
+        theme = json.loads((folder / 'manifest.json').read_text('utf-8'))
+        theme['regions'] = {name: theme['regions'][name] for name in
+                            ('chat', 'sidebar', 'tables', 'codeBlocks', 'composer', 'assistantMessages')}
+        dimensions = {}
+        for name in ('assets/chat.png', 'assets/sidebar.png', 'assets/sidebarHeader.png'):
+            with (folder / name).open('rb') as source:
+                dimensions[name] = struct.unpack('>II', source.read(24)[16:24])
+        page = page.replace('/* PLANEPTUNE */', json.dumps({'manifest': theme, 'dimensions': dimensions}))
         work = ROOT / 'work' / 'appearance-tests'
         work.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='surface-', dir=work) as folder:
@@ -89,6 +110,69 @@ class NativeSurfaces(unittest.TestCase):
                 self.assertFalse(sample['belowMenu'])
         self.assertTrue(self.observed['collapsedPaint'])
         self.assertEqual(self.observed['alignedBottom'], 36)
+
+    def test_desktop_application_menu_across_all_shipped_skins(self):
+        # Independently specified design contracts. The neutral theme leaves the native bar alone.
+        bars = self.observed['desktopBars']
+        self.assertEqual(set(bars), {'kurumi-twilight', 'neutral-dark', 'spring-sakura', 'planeptune-sisters'})
+        for name, routes in bars.items():
+            self.assertEqual(set(routes), {'chat', 'settings'})
+            for route, sample in routes.items():
+                with self.subTest(skin=name, route=route):
+                    self.assertTrue(sample['identified'] and sample['menuHit'])
+                    self.assertTrue(sample['backClear'])
+                    self.assertEqual(sample['height'], 36)
+                    self.assertFalse(sample['otherToolbar'])
+                    if name == 'neutral-dark':
+                        self.assertEqual(sample['layers'], 0)
+                        self.assertEqual(sample['native'], 'rgb(28, 31, 33)')
+                        continue
+                    self.assertEqual(sample['layers'], 1)
+                    self.assertTrue(sample['passThrough'])
+                    self.assertEqual(sample['bottom'], 44 if route == 'settings' else 36)
+                    self.assertEqual(sample['gapPainted'], route == 'settings')
+                    if name == 'kurumi-twilight':
+                        self.assertTrue(sample['gradient'] and sample['ornament'])
+                    elif name == 'spring-sakura':
+                        self.assertTrue(sample['sharedScene'])
+                    elif name == 'planeptune-sisters':
+                        self.assertEqual(sample['fill'], 'rgb(33, 25, 47)')
+                        self.assertEqual(sample['decals'], 6)
+        self.assertTrue(self.observed['unrelatedMenuIgnored'])
+
+    def test_planeptune_covers_sidebar_parts_without_stretching(self):
+        # Browser layout rounds CSS coordinates to subpixels. An uncovered pixel must fail.
+        expected = [('header', 'split-body'), ('header', 'split-body'), ('header', 'split-body'), ('body',)]
+        self.assertEqual(len(self.observed['sidebarArt']), len(expected))
+        for parts, names in zip(self.observed['sidebarArt'], expected):
+            self.assertCountEqual([p['label'] for p in parts], names)
+            for part in parts:
+                with self.subTest(part=part['label'], pane=part['pane']):
+                    x, y, w, h = part['pane']
+                    u, v, a, b = part['image']
+                    sw, sh = (1967, 800) if part['label'] == 'header' else (887, 1774)
+                    self.assertGreater(w, 0)
+                    self.assertGreater(h, 0)
+                    self.assertLessEqual(max(u-x, v-y, x+w-u-a, y+h-v-b), 0.05)
+                    self.assertAlmostEqual(a, b * sw / sh, delta=0.05)
+                    # The header character and the sisters' central area stay inside their panels.
+                    fx, fy = (0.72, 0.35) if part['label'] == 'header' else (0.525, 0.55)
+                    self.assertTrue(x < u+a*fx < x+w and y < v+b*fy < y+h)
+
+    def test_planeptune_only_clears_reply_table_backgrounds(self):
+        data = self.observed['tableStyle']
+        # Table, two sections, two rows and four cells all expose the scene beneath.
+        clear = 'rgba(0, 0, 0, 0)'
+        self.assertEqual(data['layers'], [[clear, 'none']] * 9)
+        self.assertEqual(data['saved'], [clear] * 3)
+        self.assertEqual(data['border'], '1px solid rgb(168, 138, 200)')
+        self.assertEqual(data['inline'], 'rgb(22, 38, 55)')
+        self.assertEqual(data['insets'], ['12px'] * 4)
+        self.assertEqual(data['scrolling'], 'auto')
+        self.assertEqual(data['other'], 'rgb(16, 15, 27)')
+        self.assertEqual(data['code'], 'rgb(16, 15, 27)')
+        self.assertEqual(data['composer'], 'rgb(38, 28, 53)')
+        self.assertEqual(data['unbundled'], 'rgb(16, 15, 27)')
 
     def test_library_shows_art_under_empty_and_populated_views(self):
         # The full-height container is layout, while actual cards and previews still paint.
